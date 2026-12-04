@@ -83,6 +83,8 @@ CLAIM_AT_PROP = "at"
 CLAIM_SUBJECT_PROP = "subject"
 CLAIM_TYPE_PROP = "type"
 CLAIM_TOWN_PROP = "town"
+CLAIM_POSTAL_CODE_PROP = "postal_code"
+CLAIM_PROVINCE_PROP = "province"
 CLAIM_OWNER_PROP = "owner"
 CLAIM_CARD_URL_PROP = "card_url"
 CLAIM_EXTRACTOR_PROP = "extractor_used"  # provenance (llm-extraction REQ-4); absent pre-5a2
@@ -150,6 +152,8 @@ class ClaimRecord(BaseModel):
     subject: str
     type: str  # ClaimType.name as a string — core must not import pipeline
     town: str | None = None
+    postal_code: str | None = None
+    province: str | None = None
     owner: str | None = None
     card_url: str
     # Which extractor filled the fields (pipeline.extraction.ExtractorUsed's
@@ -172,6 +176,8 @@ def _to_claim_record(entity: TableEntity) -> ClaimRecord:
         subject=entity[CLAIM_SUBJECT_PROP],
         type=entity[CLAIM_TYPE_PROP],
         town=entity.get(CLAIM_TOWN_PROP),
+        postal_code=entity.get(CLAIM_POSTAL_CODE_PROP),
+        province=entity.get(CLAIM_PROVINCE_PROP),
         owner=entity.get(CLAIM_OWNER_PROP),
         card_url=entity[CLAIM_CARD_URL_PROP],
         extractor_used=entity.get(CLAIM_EXTRACTOR_PROP),
@@ -328,6 +334,10 @@ class StateStore:
         }
         if record.town is not None:
             entity[CLAIM_TOWN_PROP] = record.town
+        if record.postal_code is not None:
+            entity[CLAIM_POSTAL_CODE_PROP] = record.postal_code
+        if record.province is not None:
+            entity[CLAIM_PROVINCE_PROP] = record.province
         if record.owner is not None:
             entity[CLAIM_OWNER_PROP] = record.owner
         if record.extractor_used is not None:

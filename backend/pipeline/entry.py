@@ -339,6 +339,8 @@ def _process_one(
             subject=claim.subject,
             type=claim.type.name,
             town=claim.town,
+            postal_code=claim.postal_code,
+            province=claim.province,
             owner=claim.owner_name,
             card_url=card_url,
             extractor_used=claim.extractor_used,

@@ -435,3 +435,21 @@ def test_new_accessors_safe_under_concurrent_use(store):
 
     with ThreadPoolExecutor(max_workers=8) as executor:
         assert sorted(executor.map(hammer, range(8))) == list(range(8))
+
+
+def test_claim_location_fields_persist_in_azurite_and_old_rows_remain_readable(store):
+    values = _record().model_dump()
+    values.update(postal_code="04997", province="ÁVILA")
+    store.record_claim(ClaimRecord(**values))
+    got = store.get_claim("2026/417")
+    assert got.postal_code == "04997"
+    assert got.province == "ÁVILA"
+    listed = store.list_claims()
+    assert listed[0].postal_code == "04997"
+    assert listed[0].province == "ÁVILA"
+
+    # Legacy-style writes contain neither optional property; no migration needed.
+    store.record_claim(_record("2026/418"))
+    legacy = store.get_claim("2026/418")
+    assert legacy.postal_code is None
+    assert legacy.province is None
