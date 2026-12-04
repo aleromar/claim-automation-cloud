@@ -266,3 +266,32 @@ def test_regex_long_indented_continuation_completes_within_bounded_time():
     except subprocess.TimeoutExpired:
         pytest.fail("Parsing a 128 KiB indented email did not complete within five seconds")
     assert result.stdout.strip() == "completed"
+
+
+def test_regex_malformed_section_header_completes_within_bounded_time():
+    # A short malformed section header must not stall the mailbox worker.
+    # Isolate parsing so a regression cannot hang the rest of the test suite.
+    body = "Datos del Siniestro:\nProvincia: ÁVILA\nDatos del " + " " * 8_192 + "x\n"
+    script = (
+        "import sys\n"
+        "from pipeline.claim_data import ClaimType\n"
+        "from pipeline.extraction import RegexFieldExtractor\n"
+        "body = sys.stdin.read()\n"
+        "fields = RegexFieldExtractor().extract(ClaimType.DECLARACION_SINIESTRO, '', body, body)\n"
+        "assert fields.province is not None\n"
+        "print('completed')\n"
+    )
+    try:
+        result = subprocess.run(
+            [sys.executable, "-c", script],
+            input=body,
+            text=True,
+            capture_output=True,
+            check=True,
+            timeout=5,
+        )
+    except subprocess.TimeoutExpired:
+        pytest.fail(
+            "Parsing an 8 KiB malformed section header did not complete within five seconds"
+        )
+    assert result.stdout.strip() == "completed"
