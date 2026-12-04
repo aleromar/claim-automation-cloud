@@ -103,9 +103,10 @@ def _extract_field(text: str, pattern: str, multiline: bool = False) -> str | No
 # The claim-location section ends before any other party's details. A section
 # is required for the new fields; town alone retains its legacy headerless path.
 _LOCATION_SECTION = re.compile(r"\bDatos\s+del\s+Siniestro\s*:", re.IGNORECASE)
+# Possessive runs prevent malformed headings from repartitioning whitespace.
 _SECTION_END = re.compile(
-    r"\b(?:Datos\s+(?:del?|de\s+la)\s+[^:\n]+|Implicados|Interviene|"
-    r"Perjudicado|Asegurado|Observaciones)\s*:",
+    r"\b(?:Datos\s++(?:del?|de\s++la)\s++[^:\n]++|Implicados|Interviene|"
+    r"Perjudicado|Asegurado|Observaciones)\s*+:",
     re.IGNORECASE,
 )
 _LOCATION_LABEL = re.compile(
