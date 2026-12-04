@@ -1,6 +1,8 @@
 """Issue 35: internal location fields, section boundaries and persistence."""
 
 import base64
+import subprocess
+import sys
 from datetime import UTC, datetime
 
 import pytest
@@ -202,3 +204,65 @@ def test_new_fields_do_not_change_trello_description_or_dashboard_payload():
     assert new_payload == old_payload
     assert "postal_code" not in new_payload
     assert "province" not in new_payload
+
+
+# Review regressions: multiline values must not look like new labels.
+def test_regex_accepts_town_wrapped_before_inline_postcode_and_province():
+    fields = _extract(
+        "Datos del Siniestro:\nLocalidad:\n"
+        "MADRID Código Postal: 04997 Provincia: ÁVILA\nTipo: Reparación\n"
+    )
+    assert fields.town == "MADRID"
+    assert fields.postal_code == "04997"
+    assert fields.province == "ÁVILA"
+
+
+def test_regex_accepts_postcode_wrapped_before_inline_province():
+    fields = _extract(
+        "Datos del Siniestro:\nLocalidad: MADRID\n"
+        "Código Postal:\n04997 Provincia: ÁVILA\nTipo: Reparación\n"
+    )
+    assert fields.postal_code == "04997"
+    assert fields.province == "ÁVILA"
+
+
+@pytest.mark.parametrize(
+    "following_field",
+    [
+        "País: España",
+        "Fecha efecto: 01/10/2020",
+        "Causa Siniestro: fuga",
+    ],
+)
+def test_regex_province_stops_before_other_inline_insurer_fields(following_field):
+    fields = _extract(
+        f"Datos del Siniestro:\nLocalidad: MADRID\nProvincia: ÁVILA {following_field}\n"
+    )
+    assert fields.province == "ÁVILA"
+
+
+def test_regex_long_indented_continuation_completes_within_bounded_time():
+    # Keep a pathological regex from hanging the entire test worker. Five
+    # seconds leaves ample startup headroom for this 128 KiB email fragment.
+    body = "Datos del Siniestro:\nProvincia: ÁVILA\n" + " " * 131_072 + "x\n"
+    script = (
+        "import sys\n"
+        "from pipeline.claim_data import ClaimType\n"
+        "from pipeline.extraction import RegexFieldExtractor\n"
+        "body = sys.stdin.read()\n"
+        "fields = RegexFieldExtractor().extract(ClaimType.DECLARACION_SINIESTRO, '', body, body)\n"
+        "assert fields.province is not None\n"
+        "print('completed')\n"
+    )
+    try:
+        result = subprocess.run(
+            [sys.executable, "-c", script],
+            input=body,
+            text=True,
+            capture_output=True,
+            check=True,
+            timeout=5,
+        )
+    except subprocess.TimeoutExpired:
+        pytest.fail("Parsing a 128 KiB indented email did not complete within five seconds")
+    assert result.stdout.strip() == "completed"
