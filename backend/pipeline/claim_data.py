@@ -121,6 +121,8 @@ class ClaimData(BaseModel):
     address: str | None = None
     phone_number: str | None = None
     town: str | None = None
+    postal_code: str | None = None
+    province: str | None = None
     description: str | None = None
     owner_name: str | None = None
     observaciones: str | None = None
