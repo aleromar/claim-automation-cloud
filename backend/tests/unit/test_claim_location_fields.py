@@ -295,3 +295,10 @@ def test_regex_malformed_section_header_completes_within_bounded_time():
             "Parsing an 8 KiB malformed section header did not complete within five seconds"
         )
     assert result.stdout.strip() == "completed"
+
+
+def test_regex_province_stops_at_unknown_label_on_next_line():
+    fields = _extract(
+        "Datos del Siniestro:\nLocalidad: MADRID\nProvincia: ÁVILA\nGarantía: fontanería\n"
+    )
+    assert fields.province == "ÁVILA"
