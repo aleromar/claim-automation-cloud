@@ -108,12 +108,14 @@ _SECTION_END = re.compile(
     r"Perjudicado|Asegurado|Observaciones)\s*:",
     re.IGNORECASE,
 )
-_LOCATION_BOUNDARY = (
-    r"\b(?:Dirección|Localidad|Código\s+Postal|Provincia|Descripción|"
-    r"Tipo(?:\s+siniestro)?|Causa|Fecha(?:\s+Ocurrencia)?|Implicados|"
-    r"Interviene|Perjudicado|Asegurado|Observaciones)\s*:"
-    r"|\n[ \t]*[^\n:]+:"
+_LOCATION_LABEL = re.compile(
+    r"\b(?:Dirección|Localidad|Código\s+Postal|Provincia|País|Descripción|"
+    r"Tipo(?:\s+siniestro)?|Causa(?:\s+Siniestro)?|"
+    r"Fecha(?:\s+(?:Ocurrencia|efecto))?|Implicados|"
+    r"Interviene|Perjudicado|Asegurado|Observaciones)\s*:",
+    re.IGNORECASE,
 )
+_LINE_FIELD = re.compile(r"\n[^\n:]*:")
 
 
 def _claim_location(body: str) -> str | None:
@@ -126,14 +128,19 @@ def _claim_location(body: str) -> str | None:
 
 
 def _location_value(text: str, label: str) -> str | None:
-    match = re.search(
-        rf"\b{label}\s*:[ \t]*(.*?)(?={_LOCATION_BOUNDARY}|$)",
-        text,
-        re.IGNORECASE | re.DOTALL,
-    )
+    match = re.search(rf"\b{label}\s*:", text, re.IGNORECASE)
     if match is None:
         return None
-    return " ".join(match.group(1).split()) or None
+    value = text[match.end() :]
+    # Cut known inline labels first: a wrapped value such as
+    # "04997 Provincia:" must not be mistaken for a whole new field line.
+    following_label = _LOCATION_LABEL.search(value)
+    if following_label:
+        value = value[: following_label.start()]
+    following_line = _LINE_FIELD.search(value)
+    if following_line:
+        value = value[: following_line.start()]
+    return " ".join(value.split()) or None
 
 
 class RegexFieldExtractor:
