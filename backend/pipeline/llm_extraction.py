@@ -149,6 +149,8 @@ class SiniestroFields(_TracksNulled):
         str | None, BeforeValidator(_digits_only), BeforeValidator(_num_to_str)
     ] = None
     town: str | None = None
+    postal_code: str | None = None
+    province: str | None = None
     description: str | None = None
     owner_name: str | None = None
 
