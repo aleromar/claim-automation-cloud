@@ -3,6 +3,7 @@
 import base64
 import io
 import json
+import re
 from datetime import UTC, datetime
 
 import pytest
@@ -261,7 +262,14 @@ def test_req_5_6_real_mailbox_processing_persists_location_and_keeps_card_format
     assert entity["postal_code"] == "04997"
     assert entity["province"] == "ÁVILA"
     assert trello.cards[0]["name"] == "VILLANUEVA 2099/100001 PERSONA FICTICIA"
-    assert trello.cards[0]["description"] == (
+    # Roadmap #34 permits one Maps link; #35 still preserves every original field.
+    description = trello.cards[0]["description"]
+    maps_line = re.compile(
+        r"^\[Google Maps\]\(https://www\.google\.com/maps/search/\?api=1&query=[^\s]+\)\n?$"
+    )
+    lines = description.splitlines(keepends=True)
+    assert sum(bool(maps_line.fullmatch(line)) for line in lines) <= 1
+    assert "".join(line for line in lines if not maps_line.fullmatch(line)) == (
         "Empresa de seguros: Reale\nNIF: 00000001A\nDirección: CALLE FICTICIA 12 2º A\n"
         "Teléfono: 600000001\nPoblación: VILLANUEVA\nDescripción: Daño ficticio\n"
     )
