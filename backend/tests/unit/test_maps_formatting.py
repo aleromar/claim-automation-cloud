@@ -1,6 +1,8 @@
 """Roadmap #34: Maps query formatting and missing-location card builders."""
 
 import re
+import subprocess
+import sys
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -175,3 +177,21 @@ def test_missing_town_does_not_break_new_card_title_or_comment(claim_type):
 def test_comment_only_notices_keep_their_existing_comment(claim_type):
     claim = _claim(type=claim_type, town=None, observaciones="Mensaje original")
     assert build_card_comment(claim) == "@board Mensaje original"
+
+
+def test_whitespace_heavy_address_finishes_without_regex_backtracking():
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from pipeline.claim_data import ClaimData, ClaimType, build_card_description; "
+            "address = 'Calle ' + ' ' * 100_000 + 'x'; "
+            "claim = ClaimData(year='2026', claim_number='1', subject='s', email_body='b', "
+            "type=ClaimType.DECLARACION_SINIESTRO, address=address, town='Madrid'); "
+            "description = build_card_description(claim); "
+            "assert 'Dirección: ' + address + '\\n' in description; "
+            "assert '[Google Maps](' in description",
+        ],
+        check=True,
+        timeout=5,
+    )

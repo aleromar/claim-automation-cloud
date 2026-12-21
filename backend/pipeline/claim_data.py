@@ -260,7 +260,7 @@ _DOOR = r"(?:[A-Z]|[0-9]+|DCHA\.?|IZ(?:Q(?:DA)?|DA)\.?|DERECHA|IZQUIERDA|CENTRO)
 _DOOR_LABEL = r"(?:PUERTA|PTA\.?)"
 _FLOOR = r"[0-9]+[ºª°]"
 _FLOOR_DOOR_SUFFIX = re.compile(
-    rf"(?P<street>.+?\s+[0-9]+(?:[A-Z]|\s+BIS)?)(?:\s*,\s*|\s+)"
+    rf"(?P<street>.*?\S\s+[0-9]+(?:[A-Z]|\s+BIS)?)(?:\s*,\s*|\s+)"
     rf"(?:{_FLOOR}(?:\s+(?:{_DOOR_LABEL}\s+)?{_DOOR})?"
     rf"|(?:PISO|PLANTA)\s+[0-9]+[ºª°]?(?:\s+(?:{_DOOR_LABEL}\s+)?{_DOOR})?"
     rf"|{_DOOR_LABEL}\s+{_DOOR}"
