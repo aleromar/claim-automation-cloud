@@ -11,6 +11,7 @@ import re
 import string
 from enum import Enum
 from typing import TYPE_CHECKING, Final
+from urllib.parse import urlencode
 
 from pydantic import BaseModel, ConfigDict
 
@@ -239,18 +240,52 @@ class ClaimData(BaseModel):
 
 
 # Card content builders — laptop parity (daemon/trello.py:12-60), pure
-# functions of ClaimData so they test without any client. A None town crashes
-# on .upper() exactly like the laptop did — the per-email boundary owns it.
+# functions of ClaimData so they test without any client. Maps queries deliberately
+# omit confident floor/door suffixes while the displayed address stays untouched.
 
 
 def build_card_name(claim: ClaimData) -> str:
-    return f"{claim.town.upper()} {claim.year}/{claim.claim_number} {claim.owner_name}"
+    town = (claim.town or "").upper()
+    return f"{town} {claim.year}/{claim.claim_number} {claim.owner_name}"
 
 
 def build_pdf_filename(year: str, claim_number: str) -> str:
     """The letterhead PDF's attachment name — shared with the attachment
     download route, which excludes exactly this file (photos only)."""
     return f"claim_{claim_number}_{year}.pdf"
+
+
+# Anchored suffixes only: bare numeric/letter tails and unexplained text stay intact.
+_DOOR = r"(?:[A-Z]|[0-9]+|DCHA\.?|IZQ(?:DA)?\.?|DERECHA|IZQUIERDA|CENTRO)"
+_DOOR_LABEL = r"(?:PUERTA|PTA\.?)"
+_FLOOR = r"[0-9]+[ºª°]"
+_FLOOR_DOOR_SUFFIX = re.compile(
+    rf"(?P<street>.+?\s+[0-9]+(?:[A-Z]|\s+BIS)?)(?:\s*,\s*|\s+)"
+    rf"(?:{_FLOOR}(?:\s+(?:{_DOOR_LABEL}\s+)?{_DOOR})?"
+    rf"|(?:PISO|PLANTA)\s+[0-9]+[ºª°]?(?:\s+(?:{_DOOR_LABEL}\s+)?{_DOOR})?"
+    rf"|{_DOOR_LABEL}\s+{_DOOR}"
+    rf"|BAJO\s+{_DOOR})",
+    re.IGNORECASE,
+)
+
+
+def _query_value(value: str | None) -> str:
+    value = (value or "").strip()
+    return "" if value.lower() in {"none", "null"} else value
+
+
+def _maps_link(claim: ClaimData) -> str:
+    address = _query_value(claim.address)
+    town = _query_value(claim.town)
+    if not address or not town:
+        return ""
+    suffix = _FLOOR_DOOR_SUFFIX.fullmatch(address)
+    if suffix:
+        address = suffix["street"]
+    locality = " ".join(filter(None, (_query_value(claim.postal_code), town)))
+    query = ", ".join(filter(None, (address, locality, _query_value(claim.province))))
+    url = "https://www.google.com/maps/search/?" + urlencode({"api": "1", "query": query})
+    return f"[Google Maps]({url})\n"
 
 
 def build_card_description(claim: ClaimData) -> str:
@@ -260,17 +295,19 @@ def build_card_description(claim: ClaimData) -> str:
         f"Dirección: {claim.address}\n"
         f"Teléfono: {claim.phone_number}\n"
         f"Población: {claim.town}\n"
+        f"{_maps_link(claim)}"
         f"Descripción: {claim.description}\n"
     )
 
 
 def build_card_comment(claim: ClaimData) -> str:
-    if claim.type is ClaimType.SOLICITUD_ASISTENCIA_BRICO:
-        return f"@board Nueva brico asistencia en {claim.town.upper()}"
-    if claim.type is ClaimType.SOLICITUD_ASISTENCIA_ENVIO_PROFESIONALES:
-        return f"@board Nuevo envío de profesionales en {claim.town.upper()}"
     if claim.type in COMMENT_TYPES:
         return f"@board {claim.observaciones}"
+    town = (claim.town or "").upper()
+    if claim.type is ClaimType.SOLICITUD_ASISTENCIA_BRICO:
+        return f"@board Nueva brico asistencia en {town}"
+    if claim.type is ClaimType.SOLICITUD_ASISTENCIA_ENVIO_PROFESIONALES:
+        return f"@board Nuevo envío de profesionales en {town}"
     if claim.type is ClaimType.DECLARACION_URGENTE:
-        return f"@board Parte URGENTE en {claim.town.upper()}"
-    return f"@board Parte nuevo en {claim.town.upper()}"
+        return f"@board Parte URGENTE en {town}"
+    return f"@board Parte nuevo en {town}"

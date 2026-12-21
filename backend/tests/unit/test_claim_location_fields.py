@@ -191,12 +191,17 @@ def test_state_store_omits_absent_properties_and_writes_present_values():
     assert populated["province"] == "ÁVILA"
 
 
-def test_new_fields_do_not_change_trello_description_or_dashboard_payload():
+def test_new_fields_only_enrich_maps_and_do_not_change_dashboard_payload():
     old_claim = _claim(address="CALLE FICTICIA 8 2º DCHA", town="MADRID")
     new_claim = _claim(
         address=old_claim.address, town=old_claim.town, postal_code="04997", province="ÁVILA"
     )
-    assert build_card_description(new_claim) == build_card_description(old_claim)
+    new_description = build_card_description(new_claim)
+    old_description = build_card_description(old_claim)
+    assert "query=CALLE+FICTICIA+8%2C+04997+MADRID%2C+%C3%81VILA" in new_description
+    assert [
+        line for line in new_description.splitlines() if not line.startswith("[Google Maps]")
+    ] == [line for line in old_description.splitlines() if not line.startswith("[Google Maps]")]
     old_payload = ClaimOut(**_record().model_dump(exclude={"subject"})).model_dump()
     new_payload = ClaimOut(
         **_record(postal_code="04997", province="ÁVILA").model_dump(exclude={"subject"})
