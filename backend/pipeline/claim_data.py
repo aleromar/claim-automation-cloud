@@ -256,7 +256,7 @@ def build_pdf_filename(year: str, claim_number: str) -> str:
 
 
 # Anchored suffixes only: bare numeric/letter tails and unexplained text stay intact.
-_DOOR = r"(?:[A-Z]|[0-9]+|DCHA\.?|IZQ(?:DA)?\.?|DERECHA|IZQUIERDA|CENTRO)"
+_DOOR = r"(?:[A-Z]|[0-9]+|DCHA\.?|IZ(?:Q(?:DA)?|DA)\.?|DERECHA|IZQUIERDA|CENTRO)"
 _DOOR_LABEL = r"(?:PUERTA|PTA\.?)"
 _FLOOR = r"[0-9]+[ºª°]"
 _FLOOR_DOOR_SUFFIX = re.compile(
