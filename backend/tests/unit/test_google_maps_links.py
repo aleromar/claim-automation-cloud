@@ -69,6 +69,7 @@ def test_maps_composes_optional_location_fields(postal_code, province, expected)
     ("address", "expected"),
     [
         ("AVENIDA FICTICIA 8 2º DCHA", "AVENIDA FICTICIA 8"),
+        ("CALLE MAYOR 12 3º IZDA", "CALLE MAYOR 12"),
         ("AVENIDA FICTICIA 8, 2ª B", "AVENIDA FICTICIA 8"),
         ("AVENIDA FICTICIA 8 2°", "AVENIDA FICTICIA 8"),
         ("Calle Ficticia 8 piso 2", "Calle Ficticia 8"),
