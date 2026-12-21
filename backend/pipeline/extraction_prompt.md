@@ -25,7 +25,14 @@ Field rules (the section headings are "Datos de la Entidad", "Datos del Asegurad
   "Asegurado:" inside Implicados (for an asistencia, the single implicado's address line).
   Return null only if both are empty. Never use the Perjudicado's or Interviene's address.
 - town: the value after "Localidad:" in Datos del Siniestro, stopping before "Código Postal:"
-  or "Provincia:".
+  or "Provincia:" or any subsequent labelled field/section.
+- postal_code: the value after "Código Postal:" in Datos del Siniestro only, stopping
+  before the next labelled field/section. Return it as a string, preserving leading zeros.
+- province: the value after "Provincia:" in Datos del Siniestro only, stopping before
+  the next labelled field/section. Keep spelling, casing and accents.
+- For postal_code and province, a blank/missing value or missing Datos del Siniestro
+  section means null. Never borrow from Datos del Asegurado, Implicados, Perjudicado,
+  Interviene or another section, and never infer or look up either value.
 - phone_number: the Asegurado's "Tfno" inside Implicados (for an asistencia there is a single
   implicado — use its Tfno). Never the phone of "Interviene", "Perjudicado" or any third party.
   Digits only.

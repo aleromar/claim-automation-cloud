@@ -554,3 +554,39 @@ def test_info_line_on_fallback_carries_the_class_and_omits_usage(caplog):
         "finish_reason",
     ):
         assert absent not in dims, absent
+
+
+# Issue 35: location fields pass through model output and regex fallback.
+
+
+def test_llm_location_fields_propagate_without_dropping_leading_zero():
+    fields = _extract(Answering({**SINIESTRO_ANSWER, "postal_code": "04997", "province": "ÁVILA"}))
+    assert fields.postal_code == "04997"
+    assert fields.province == "ÁVILA"
+    assert fields.extractor_used is ExtractorUsed.LLM
+
+
+def test_llm_blank_location_answers_normalize_to_none_without_fallback():
+    fields = _extract(Answering({**SINIESTRO_ANSWER, "postal_code": " \n", "province": ""}))
+    assert fields.postal_code is None
+    assert fields.province is None
+    assert fields.extractor_used is ExtractorUsed.LLM
+
+
+def test_llm_failure_fallback_preserves_new_location_fields():
+    body = "Datos del Siniestro:\nDirección: CALLE FICTICIA 1\nLocalidad: MADRID\nCódigo Postal: 04997 Provincia: ÁVILA\nTipo: Reparación\n"
+    fields = _extract(Raising(_timeout_error()), body=body)
+    assert fields.postal_code == "04997"
+    assert fields.province == "ÁVILA"
+    assert fields.extractor_used is ExtractorUsed.REGEX_FALLBACK
+
+
+@pytest.mark.parametrize("claim_type", COMMENT_TYPES)
+def test_llm_comment_only_models_keep_location_fields_empty(claim_type):
+    fields = _extract(
+        Answering({**COMUNICACION_ANSWER, "postal_code": "04997", "province": "ÁVILA"}),
+        claim_type=claim_type,
+    )
+    assert fields.postal_code is None
+    assert fields.province is None
+    assert fields.extractor_used is ExtractorUsed.LLM

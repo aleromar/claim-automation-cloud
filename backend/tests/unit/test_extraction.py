@@ -293,7 +293,7 @@ class TestValueFieldsAndProvenance:
     """llm-extraction REQ-2.3 / REQ-3.2: the eight value fields are named once;
     provenance is a ninth attribute that is not a value field."""
 
-    def test_claim_value_fields_are_the_eight_value_names(self):
+    def test_claim_value_fields_are_the_ten_value_names(self):
         assert set(CLAIM_VALUE_FIELDS) == {
             "insurance_company",
             "nif",
@@ -303,8 +303,10 @@ class TestValueFieldsAndProvenance:
             "description",
             "owner_name",
             "observaciones",
+            "postal_code",
+            "province",
         }
-        assert len(CLAIM_VALUE_FIELDS) == 8
+        assert len(CLAIM_VALUE_FIELDS) == 10
         assert "extractor_used" not in CLAIM_VALUE_FIELDS
         for field in CLAIM_VALUE_FIELDS:
             assert field in ClaimFields.model_fields

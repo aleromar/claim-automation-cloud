@@ -1166,3 +1166,21 @@ def test_run_summary_includes_matched_count(caplog):
     ]
     assert "matched=2" in summary
     assert "processed=2" in summary
+
+
+def test_new_location_fields_reach_ledger_without_changing_trello_description():
+    class LocationExtractor(FakeExtractor):
+        def extract(self, claim_type, subject, body, raw_body):
+            values = super().extract(claim_type, subject, body, raw_body).model_dump()
+            values.update(postal_code="04997", province="ÁVILA")
+            return ClaimFields(**values)
+
+    _, _, baseline_trello, _ = _run([_msg("baseline", CLAIM_SUBJECT, 100)])
+    counts, _, trello, history = _run(
+        [_msg("located", CLAIM_SUBJECT, 100)], extractor=LocationExtractor()
+    )
+    assert counts.processed == 1
+    record = history.get_claim("2026/417")
+    assert record.postal_code == "04997"
+    assert record.province == "ÁVILA"
+    assert trello.created[0]["description"] == baseline_trello.created[0]["description"]
