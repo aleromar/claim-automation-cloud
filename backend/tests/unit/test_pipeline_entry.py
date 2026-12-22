@@ -708,7 +708,7 @@ def test_build_pdf_filename_matches_the_attached_name():
     assert build_pdf_filename(year="2026", claim_number="417") == "claim_417_2026.pdf"
 
 
-def test_card_description_matches_laptop_format():
+def test_card_description_keeps_laptop_fields_and_adds_maps():
     desc = build_card_description(_claim(ClaimType.DECLARACION_SINIESTRO))
     assert desc == (
         "Empresa de seguros: Aseguradora Ficticia\n"
@@ -716,6 +716,7 @@ def test_card_description_matches_laptop_format():
         "Dirección: Calle Falsa 1\n"
         "Teléfono: 600000000\n"
         "Población: Madrid\n"
+        "[Google Maps](https://www.google.com/maps/search/?api=1&query=Calle+Falsa+1%2C+Madrid)\n"
         "Descripción: rotura\n"
     )
 
@@ -1168,7 +1169,7 @@ def test_run_summary_includes_matched_count(caplog):
     assert "processed=2" in summary
 
 
-def test_new_location_fields_reach_ledger_without_changing_trello_description():
+def test_new_location_fields_reach_ledger_and_maps_without_changing_visible_fields():
     class LocationExtractor(FakeExtractor):
         def extract(self, claim_type, subject, body, raw_body):
             values = super().extract(claim_type, subject, body, raw_body).model_dump()
@@ -1183,4 +1184,9 @@ def test_new_location_fields_reach_ledger_without_changing_trello_description():
     record = history.get_claim("2026/417")
     assert record.postal_code == "04997"
     assert record.province == "ÁVILA"
-    assert trello.created[0]["description"] == baseline_trello.created[0]["description"]
+    description = trello.created[0]["description"]
+    baseline_description = baseline_trello.created[0]["description"]
+    assert "query=Calle+Falsa+1%2C+04997+Madrid%2C+%C3%81VILA" in description
+    assert [line for line in description.splitlines() if not line.startswith("[Google Maps]")] == [
+        line for line in baseline_description.splitlines() if not line.startswith("[Google Maps]")
+    ]
